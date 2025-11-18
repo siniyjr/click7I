@@ -1,0 +1,99 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Click7I — Тепловая карта</title>
+  <style>
+    body, html {
+      margin: 0;
+      padding: 0;
+      overflow: hidden;
+      font-family: Arial, sans-serif;
+    }
+    header {
+      background: #007bff;
+      color: white;
+      text-align: center;
+      padding: 15px;
+      font-size: 24px;
+      font-weight: bold;
+      position: relative;
+      z-index: 10;
+    }
+    #heatmap-container {
+      width: 100vw;
+      height: calc(100vh - 60px);
+      position: relative;
+      background: #fff;
+    }
+    .notice {
+      position: absolute;
+      top: 50%;
+      left: 50%;
+      transform: translate(-50%, -50%);
+      text-align: center;
+      color: #666;
+      font-size: 18px;
+    }
+    .loading {
+      display: block;
+    }
+    .error {
+      color: #d32f2f;
+      display: none;
+    }
+  </style>
+</head>
+<body>
+  <header>Click7I — Тепловая карта</header>
+  <div id="heatmap-container">
+    <div class="notice loading" id="loading">Загрузка карты... Кликните на целевой сайт, чтобы начать.</div>
+    <div class="notice error" id="error">Ошибка подключения к бэкенду. Проверьте, запущен ли server.js</div>
+  </div>
+
+  <!-- Локальная библиотека heatmap.js -->
+  <script src="heatmap.min.js"></script>
+
+  <script>
+    const container = document.getElementById('heatmap-container');
+    const loading = document.getElementById('loading');
+    const error = document.getElementById('error');
+    let heatmapInstance = null;
+
+    function initHeatmap() {
+      heatmapInstance = h337.create({
+        container: container,
+        radius: 30,
+        maxOpacity: 0.6,
+        minOpacity: 0.1,
+        blur: 0.75
+      });
+      loading.style.display = 'none';
+    }
+
+    async function loadClicks() {
+      try {
+        const res = await fetch('http://localhost:3000/api/clicks');
+        if (!res.ok) throw new Error('Сервер вернул ошибку');
+        const clicks = await res.json();
+        const points = clicks.map(c => ({ x: c.x, y: c.y, value: 1 }));
+        heatmapInstance.setData({
+          min: 0,
+          max: Math.max(5, clicks.length),
+          points
+        });
+        error.style.display = 'none';
+      } catch (err) {
+        console.error('Ошибка загрузки кликов:', err);
+        error.style.display = 'block';
+        loading.style.display = 'none';
+      }
+    }
+
+    initHeatmap();
+    loadClicks();
+    setInterval(loadClicks, 2000);
+  </script>
+</body>
+</html>
